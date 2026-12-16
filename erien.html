@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERIEN — Arena Tugas Rating &amp; Ulasan Game Play Store</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Orbitron, Rajdhani & Inter for Game World HUD -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    // Define QRIS fallback early in <head> so img onerror never throws ReferenceError before body script executes
+    window.handleQrisImageFallback = function (imgEl) {
+      if (!imgEl || imgEl.dataset.fallbackApplied === 'true') return;
+      imgEl.dataset.fallbackApplied = 'true';
+      imgEl.src = 'https://placehold.co/320x320/ffffff/0f172a?text=QRIS+ERIEN';
+    };
+
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Orbitron', 'Rajdhani', 'sans-serif'],
+            hud: ['Rajdhani', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfeff',
+              100: '#cffafe',
+              400: '#22d3ee',
+              500: '#06b6d4',
+              600: '#0891b2',
+              700: '#7c3aed',
+              800: '#5b21b6',
+              900: '#2e1065',
+            },
+          },
+          boxShadow: {
+            'mobile': '0 0 45px rgba(34, 211, 238, 0.14), 0 24px 60px -15px rgba(2, 6, 23, 0.92)',
+            'glow': '0 0 28px -4px rgba(34, 211, 238, 0.5), 0 0 18px -6px rgba(168, 85, 247, 0.45)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #050714;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.16), transparent 40%),
+        linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+
+    .font-game {
+      font-family: 'Orbitron', 'Rajdhani', sans-serif;
+    }
+
+    .font-hud {
+      font-family: 'Rajdhani', 'Inter', sans-serif;
+    }
+
+    .game-hud-card {
+      background: linear-gradient(145deg, rgba(17, 24, 48, 0.88), rgba(10, 14, 30, 0.94));
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 25px -10px rgba(0, 0, 0, 0.75);
+    }
+
+    .game-hud-card:hover {
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 22px -6px rgba(34, 211, 238, 0.28);
+    }
+
+    @keyframes pulseScan {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
+    }
+
+    .hud-pulse {
+      animation: pulseScan 2.4s ease-in-out infinite;
+    }
+
+    @keyframes bgTwinkleShift {
+      0% {
+        background-position: 0% 0%, 100% 0%, 0 0, 0 0;
+        filter: hue-rotate(0deg) saturate(1.15);
+      }
+      33% {
+        background-position: 35% 25%, 70% 40%, 0 0, 0 0;
+        filter: hue-rotate(28deg) saturate(1.35);
+      }
+      66% {
+        background-position: 15% 65%, 85% 20%, 0 0, 0 0;
+        filter: hue-rotate(-24deg) saturate(1.3);
+      }
+      100% {
+        background-position: 0% 0%, 100% 0%, 0 0, 0 0;
+        filter: hue-rotate(0deg) saturate(1.15);
+      }
+    }
+
+    @keyframes twinkleSpark {
+      0%, 100% {
+        opacity: 0.14;
+        transform: scale(0.88);
+      }
+      50% {
+        opacity: 0.58;
+        transform: scale(1.12);
+      }
+    }
+
+    @keyframes gamerBob {
+      0%, 100% {
+        transform: translateY(0px) rotate(-1deg);
+      }
+      50% {
+        transform: translateY(-4px) rotate(1.5deg);
+      }
+    }
+
+    @keyframes controllerPress {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+      }
+      50% {
+        transform: translateY(2px) scale(0.97);
+      }
+    }
+
+    @keyframes screenPulse {
+      0%, 100% {
+        opacity: 0.75;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes cashFloat {
+      0%, 100% {
+        transform: translateY(0px) rotate(-3deg);
+      }
+      50% {
+        transform: translateY(-4px) rotate(3deg);
+      }
+    }
+
+    @keyframes phoneTilt {
+      0%, 100% {
+        transform: rotate(-2deg);
+      }
+      50% {
+        transform: rotate(2.5deg);
+      }
+    }
+
+    .gamer-float {
+      animation: gamerBob 2.2s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    .cash-bill-float {
+      animation: cashFloat 1.9s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .phone-hand-tilt {
+      animation: phoneTilt 1.4s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .screen-glow {
+      animation: screenPulse 1.6s ease-in-out infinite;
+    }
+
+    .twinkling-bg-layer {
+      background-image:
+        radial-gradient(circle at 15% 18%, rgba(34, 211, 238, 0.28), transparent 34%),
+        radial-gradient(circle at 85% 22%, rgba(217, 70, 239, 0.28), transparent 36%),
+        radial-gradient(circle at 30% 82%, rgba(250, 204, 21, 0.2), transparent 32%),
+        radial-gradient(circle at 78% 78%, rgba(56, 189, 248, 0.24), transparent 35%);
+      background-size: 160% 160%;
+      animation: bgTwinkleShift 9s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .twinkle-dot {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      filter: blur(2px);
+      animation: twinkleSpark var(--twinkle-dur, 3.2s) ease-in-out var(--twinkle-delay, 0s) infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+
+  <!-- Define QRIS image fallback early so inline onerror always resolves cleanly -->
+  <script>
+    window.handleQrisImageFallback = function handleQrisImageFallback(imgEl) {
+      if (!imgEl || imgEl.dataset.fallbackApplied === 'true') return;
+      imgEl.dataset.fallbackApplied = 'true';
+      imgEl.src = 'https://placehold.co/320x320/ffffff/0f172a?text=QRIS+ERIEN';
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-brand-500 selection:text-white relative overflow-x-hidden">
+  <!-- Twinkling Multi-Color Background Overlay -->
+  <div aria-hidden="true" class="fixed inset-0 z-0 twinkling-bg-layer"></div>
+  <div aria-hidden="true" class="twinkle-dot w-24 h-24 top-10 left-8 bg-cyan-400/35" style="--twinkle-dur: 2.8s; --twinkle-delay: 0s;"></div>
+  <div aria-hidden="true" class="twinkle-dot w-28 h-28 top-32 right-6 bg-fuchsia-500/35" style="--twinkle-dur: 3.6s; --twinkle-delay: 0.7s;"></div>
+  <div aria-hidden="true" class="twinkle-dot w-20 h-20 bottom-28 left-12 bg-amber-300/30" style="--twinkle-dur: 3.1s; --twinkle-delay: 1.3s;"></div>
+  <div aria-hidden="true" class="twinkle-dot w-24 h-24 bottom-16 right-10 bg-indigo-400/35" style="--twinkle-dur: 4.1s; --twinkle-delay: 0.4s;"></div>
+
+  <!-- Mobile App Shell Container (max-w-[430px]) -->
+  <div id="app" class="relative z-10 min-h-screen flex flex-col items-center justify-start sm:py-4 bg-gradient-to-b from-slate-950/85 via-slate-900/80 to-slate-950/90">
+    <div class="w-full max-w-[430px] min-h-screen sm:min-h-[850px] bg-slate-900/90 sm:rounded-[32px] sm:shadow-mobile sm:border sm:border-slate-800 flex flex-col relative overflow-hidden">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 0: INITIAL LANDING SCREEN (PENDAFTARAN & LOGIN)      -->
+      <!-- ========================================================= -->
+      <div id="auth-landing-screen" class="flex-1 flex flex-col justify-between px-5 py-7 overflow-y-auto no-scrollbar animate-fade-up">
+        <div class="space-y-6">
+          <!-- Top Status / Language Pill -->
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/40 text-[11px] font-hud font-bold tracking-wider uppercase text-cyan-300">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+              <span>Arena Online • Lobby ID</span>
+            </span>
+            <span class="text-[11px] font-mono text-fuchsia-300 bg-fuchsia-950/60 border border-fuchsia-600/50 px-2.5 py-1 rounded-full">
+              NID: <strong id="landing-nid-badge">1987105</strong>
+            </span>
+          </div>
+
+          <!-- Brand Logo & Tagline -->
+          <div class="text-center space-y-2.5 pt-2">
+            <!-- Animated Cartoon Gamer Playing Game -->
+            <div class="w-40 h-28 mx-auto rounded-2xl bg-slate-950/85 border border-cyan-400/35 shadow-glow flex items-center justify-center relative overflow-hidden">
+              <svg viewBox="0 0 220 140" class="w-full h-full" role="img" aria-label="Kartun animasi orang sedang bermain game">
+                <!-- Background Neon Screen & Floating Sparks -->
+                <rect x="122" y="18" width="76" height="48" rx="7" fill="#090d1f" stroke="#22d3ee" stroke-width="2" class="screen-glow" />
+                <circle cx="145" cy="42" r="7" fill="#f43f5e" class="screen-glow" />
+                <rect x="162" y="31" width="16" height="6" rx="2" fill="#38bdf8" />
+                <rect x="162" y="43" width="22" height="6" rx="2" fill="#a855f7" />
+                <circle cx="34" cy="28" r="3" fill="#facc15" class="screen-glow" />
+                <circle cx="106" cy="22" r="2.5" fill="#22d3ee" class="screen-glow" />
+                <circle cx="192" cy="86" r="3" fill="#e879f9" class="screen-glow" />
+
+                <!-- Gamer Character (Head, Headset, Body, Arms) -->
+                <g class="gamer-float">
+                  <!-- Torso / Hoodie -->
+                  <path d="M48 118 C48 86, 98 86, 98 118 Z" fill="#4f46e5" stroke="#a5b4fc" stroke-width="2" />
+                  <path d="M64 93 L73 105 L82 93" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+                  <!-- Head -->
+                  <circle cx="73" cy="64" r="21" fill="#fde68a" stroke="#f59e0b" stroke-width="2" />
+                  <!-- Hair -->
+                  <path d="M52 62 C52 42, 94 42, 94 60 C87 53, 76 52, 65 55 C59 57, 55 60, 52 62 Z" fill="#1e1b4b" />
+                  <!-- Gaming Headset -->
+                  <path d="M50 64 C50 41, 96 41, 96 64" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" />
+                  <rect x="46" y="57" width="8" height="15" rx="4" fill="#06b6d4" />
+                  <rect x="92" y="57" width="8" height="15" rx="4" fill="#06b6d4" />
+
+                  <!-- Eyes & Smile -->
+                  <circle cx="66" cy="66" r="2.5" fill="#0f172a" />
+                  <circle cx="80" cy="66" r="2.5" fill="#0f172a" />
+                  <path d="M68 74 Q73 79 78 74" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round" />
+
+                  <!-- Arms Holding Gamepad -->
+                  <path d="M54 98 Q64 108 78 104" fill="none" stroke="#fde68a" stroke-width="6" stroke-linecap="round" />
+                  <path d="M92 98 Q86 108 98 104" fill="none" stroke="#fde68a" stroke-width="6" stroke-linecap="round" />
+                </g>
+
+                <!-- Animated Game Controller -->
+                <g class="controller-tap">
+                  <rect x="72" y="96" width="44" height="22" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+                  <!-- D-Pad -->
+                  <path d="M82 107 H90 M86 103 V111" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" />
+                  <!-- Action Buttons -->
+                  <circle cx="103" cy="104" r="2.3" fill="#f43f5e" />
+                  <circle cx="108" cy="109" r="2.3" fill="#facc15" />
+                </g>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-2xl font-game font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-fuchsia-300">ERIEN</h1>
+              <p class="text-xs font-hud text-cyan-200/75 tracking-wide uppercase mt-0.5">Quest &amp; Rating Arena • Game Play Store</p>
+            </div>
+          </div>
+
+          <!-- Sleek Dark Fintech/Gaming Auth Card -->
+          <div class="rounded-3xl game-hud-card backdrop-blur-md p-5 shadow-xl space-y-5">
+            <!-- Toggle Tabs: Daftar Akun (Default Active) & Masuk -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-950/80 border border-slate-800">
+              <button
+                id="landing-tab-signup"
+                type="button"
+                onclick="setLandingAuthTab('signup')"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-sm transition"
+              >
+                Daftar Akun
+              </button>
+              <button
+                id="landing-tab-login"
+                type="button"
+                onclick="setLandingAuthTab('login')"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition"
+              >
+                Masuk
+              </button>
+            </div>
+
+            <!-- REGISTRATION FORM (Daftar Akun) -->
+            <form id="landing-form-signup" onsubmit="handleLandingSignup(event)" class="space-y-3.5">
+              <div>
+                <label for="reg-phone" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Nomor HP / WhatsApp
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    required
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs sm:text-sm text-white placeholder-slate-500"
+                    placeholder="Contoh: 081234567890"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="reg-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Kata Sandi
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="reg-password"
+                    type="password"
+                    required
+                    minlength="6"
+                    class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs sm:text-sm text-white placeholder-slate-500"
+                    placeholder="Minimal 6 karakter"
+                  />
+                  <button
+                    type="button"
+                    onclick="togglePasswordVisibility('reg-password', this)"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                    aria-label="Tampilkan sandi"
+                  >
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label for="reg-confirm-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Konfirmasi Kata Sandi
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="reg-confirm-password"
+                    type="password"
+                    required
+                    minlength="6"
+                    class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs sm:text-sm text-white placeholder-slate-500"
+                    placeholder="Ulangi kata sandi"
+                  />
+                  <button
+                    type="button"
+                    onclick="togglePasswordVisibility('reg-confirm-password', this)"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                    aria-label="Tampilkan konfirmasi sandi"
+                  >
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="reg-referral" class="block text-xs font-semibold text-slate-300">
+                    Kode Undangan / Referral
+                  </label>
+                  <span class="text-[10px] text-emerald-400 font-semibold">Otomatis dari tautan</span>
+                </div>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-400">
+                    <i data-lucide="ticket" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="reg-referral"
+                    type="text"
+                    value="1987105"
+                    required
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/50 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs sm:text-sm font-mono font-bold text-indigo-300"
+                    placeholder="1987105"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-fuchsia-600 hover:from-cyan-400 hover:to-fuchsia-500 active:scale-[0.99] text-white font-game font-bold text-xs tracking-wider uppercase shadow-glow transition flex items-center justify-center gap-2 mt-2"
+              >
+                <span>Masuk ke Dunia ERIEN</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+
+            <!-- LOGIN FORM (Masuk) -->
+            <form id="landing-form-login" onsubmit="handleLandingLogin(event)" class="space-y-4 hidden">
+              <div>
+                <label for="login-phone" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Nomor HP / WhatsApp
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="login-phone"
+                    type="tel"
+                    required
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs sm:text-sm text-white placeholder-slate-500"
+                    placeholder="Masukkan nomor HP terdaftar"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="login-password" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Kata Sandi
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                  </span>
+                  <input
+                    id="login-password"
+                    type="password"
+                    required
+                    class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs sm:text-sm text-white placeholder-slate-500"
+                    placeholder="Masukkan kata sandi"
+                  />
+                  <button
+                    type="button"
+                    onclick="togglePasswordVisibility('login-password', this)"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                    aria-label="Tampilkan sandi"
+                  >
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-glow transition flex items-center justify-center gap-2"
+              >
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span>Masuk ke ERIEN</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Footer Info -->
+        <p class="text-center text-[11px] font-hud tracking-wide text-slate-400 pt-6">
+          ERIEN Game Quest Hub &bull; Bank &amp; E-Wallet Lokal Indonesia
+        </p>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- MAIN AUTHENTICATED APP SHELL (DASHBOARD)                  -->
+      <!-- ========================================================= -->
+      <div id="authenticated-app-shell" class="hidden flex-1 flex flex-col min-h-screen sm:min-h-[850px]">
+
+        <!-- Top Header -->
+        <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-cyan-500/25 px-4 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <!-- Brand & Logged-in User Info -->
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-600 to-fuchsia-600 flex items-center justify-center text-white font-game font-extrabold text-lg shadow-glow shrink-0 border border-cyan-300/30">
+                E
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-game font-extrabold tracking-wider text-white text-sm">ERIEN</span>
+                </div>
+                <p id="header-user-phone" class="text-[11px] text-cyan-200/70 truncate">0812xxxx</p>
+              </div>
+            </div>
+
+            <!-- Current Saldo Pill -->
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="home-lang-toggle-btn"
+                type="button"
+                onclick="toggleHomeLanguage()"
+                aria-label="Ganti bahasa Indonesia / Inggris"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-cyan-400/40 text-[11px] font-game font-bold text-cyan-300 transition shrink-0"
+              >
+                ID | EN
+              </button>
+              <div class="text-right bg-slate-900/90 border border-cyan-500/30 rounded-xl px-2.5 py-1">
+                <span id="header-balance-label" class="block text-[9px] font-hud uppercase tracking-wider text-cyan-300/80">Loot Saldo</span>
+                <span id="header-balance-display" class="text-sm font-extrabold text-emerald-400">Rp 0</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Main Scrollable Content Area -->
+        <main id="main-content" class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4 no-scrollbar">
+
+          <!-- ======================================================= -->
+          <!-- TAB 1: BERANDA / TUGAS GAME PLAY STORE                  -->
+          <!-- ======================================================= -->
+          <section id="view-home" class="space-y-4 animate-fade-up">
+            <!-- Cartoon Animation: Person Holding Money While Playing Handphone -->
+            <div class="rounded-2xl game-hud-card px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div class="w-24 h-16 rounded-xl bg-slate-950/90 border border-cyan-400/30 flex items-center justify-center shrink-0 overflow-hidden">
+                <svg viewBox="0 0 160 105" class="w-full h-full" role="img" aria-label="Animasi kartun orang memegang uang sambil bermain handphone">
+                  <!-- Floating Sparkles & Money Accent -->
+                  <circle cx="20" cy="22" r="2.5" fill="#22d3ee" class="screen-glow" />
+                  <circle cx="142" cy="20" r="2.5" fill="#facc15" class="screen-glow" />
+                  <circle cx="136" cy="84" r="2" fill="#e879f9" class="screen-glow" />
+
+                  <!-- Character Head & Body -->
+                  <g class="gamer-float">
+                    <!-- Hoodie / Shirt -->
+                    <path d="M36 96 C36 68, 76 68, 76 96 Z" fill="#4f46e5" stroke="#a5b4fc" stroke-width="1.8" />
+                    <!-- Head -->
+                    <circle cx="56" cy="46" r="16" fill="#fde68a" stroke="#f59e0b" stroke-width="1.8" />
+                    <!-- Hair -->
+                    <path d="M40 44 C40 28, 72 28, 72 43 C66 38, 57 37, 49 40 C45 41, 42 42, 40 44 Z" fill="#1e1b4b" />
+                    <!-- Eyes & Happy Expression -->
+                    <circle cx="51" cy="47" r="2" fill="#0f172a" />
+                    <circle cx="61" cy="47" r="2" fill="#0f172a" />
+                    <path d="M52 53 Q56 57 60 53" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round" />
+
+                    <!-- Left Arm Holding Handphone -->
+                    <path d="M42 74 Q54 80 70 72" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" />
+                    <!-- Right Arm Holding Money -->
+                    <path d="M70 74 Q88 74 104 62" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Handphone Being Played -->
+                  <g class="phone-hand-tilt">
+                    <rect x="68" y="54" width="18" height="30" rx="3.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+                    <rect x="71" y="58" width="12" height="20" rx="1.5" fill="#06b6d4" class="screen-glow" />
+                    <circle cx="77" cy="81" r="1.2" fill="#94a3b8" />
+                  </g>
+
+                  <!-- Money Banknote Held in Hand -->
+                  <g class="cash-bill-float">
+                    <rect x="98" y="42" width="38" height="22" rx="3" fill="#10b981" stroke="#6ee7b7" stroke-width="1.6" />
+                    <rect x="102" y="46" width="30" height="14" rx="1.5" fill="none" stroke="#d1fae5" stroke-width="1" stroke-dasharray="2 1.5" />
+                    <circle cx="117" cy="53" r="4.5" fill="#059669" stroke="#ecfdf5" stroke-width="1" />
+                    <text x="117" y="55.5" font-family="Inter, sans-serif" font-size="6.5" font-weight="800" fill="#ecfdf5" text-anchor="middle">$</text>
+                  </g>
+                </svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p id="home-cartoon-title" class="text-xs font-extrabold text-white truncate">Main HP &amp; Kumpulkan Cuan</p>
+                <p id="home-cartoon-desc" class="text-[11px] text-cyan-200/80 leading-snug mt-0.5">
+                  Selesaikan misi &amp; ulasan langsung dari ponselmu untuk menambah saldo.
+                </p>
+              </div>
+            </div>
+
+            <!-- Hero Balance Card -->
+            <div class="rounded-3xl bg-gradient-to-br from-cyan-600/35 via-indigo-800/75 to-fuchsia-900/75 text-white p-4 shadow-glow relative overflow-hidden border border-cyan-400/40">
+              <div class="flex items-center justify-between text-cyan-100 text-xs font-hud uppercase tracking-wider">
+                <span class="flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-300 hud-pulse"></i>
+                  <span id="home-wallet-label">Saldo Dompet Arena</span>
+                </span>
+                <span class="inline-flex items-center gap-1 bg-slate-950/55 border border-fuchsia-400/30 px-2.5 py-0.5 rounded-full text-[11px] font-mono">
+                  <i data-lucide="ticket" class="w-3 h-3 text-amber-300"></i>
+                  NID: <strong id="hero-ref-code">1987105</strong>
+                </span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                <h2 id="balance-display" class="text-2xl sm:text-3xl font-game font-extrabold tracking-tight text-white drop-shadow">Rp 0</h2>
+                <span id="completed-tasks-badge" class="text-[11px] font-hud font-bold uppercase tracking-wider bg-cyan-400/15 text-cyan-200 border border-cyan-300/40 px-2.5 py-0.5 rounded-full">
+                  0/10 Quest Selesai
+                </span>
+              </div>
+
+              <!-- Quick Deposit & Withdraw Buttons -->
+              <div class="grid grid-cols-2 gap-2.5 mt-4">
+              <button
+                type="button"
+                onclick="switchTab('wallet'); setWalletSubTab('deposit');"
+                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white text-slate-900 hover:bg-indigo-50 active:scale-[0.98] font-bold text-xs transition shadow-sm"
+              >
+                <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+                <span id="home-deposit-btn-label">Deposit</span>
+              </button>
+              <button
+                type="button"
+                onclick="switchTab('wallet'); setWalletSubTab('withdraw');"
+                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-950/45 hover:bg-slate-950/65 active:scale-[0.98] text-white border border-white/20 font-bold text-xs transition"
+              >
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-amber-300"></i>
+                <span id="home-withdraw-btn-label">Withdraw</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Play Store Game Tasks Header -->
+          <div class="flex items-center justify-between pt-1">
+              <div>
+                <h2 class="text-sm font-game font-extrabold tracking-wide text-white flex items-center gap-2">
+                  <i data-lucide="swords" class="w-4 h-4 text-cyan-400"></i>
+                  <span id="home-quest-title">Quest Game Play Store</span>
+                </h2>
+                <p id="home-quest-subtitle" class="text-xs font-hud text-slate-300">Selesaikan rating bintang &amp; ulasan game untuk klaim loot komisi.</p>
+              </div>
+            </div>
+
+            <!-- Task Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              <button
+                type="button"
+                data-task-filter="all"
+                onclick="setTaskFilter('all')"
+                class="task-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition"
+              >
+                Semua Game
+              </button>
+              <button
+                type="button"
+                data-task-filter="pending"
+                onclick="setTaskFilter('pending')"
+                class="task-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition"
+              >
+                Tersedia
+              </button>
+              <button
+                type="button"
+                data-task-filter="completed"
+                onclick="setTaskFilter('completed')"
+                class="task-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition"
+              >
+                Selesai
+              </button>
+            </div>
+
+            <!-- Game Tasks List -->
+            <div id="game-tasks-list" class="space-y-3"></div>
+
+            <!-- Catatan Paket Masa Kerja -->
+            <div class="rounded-2xl game-hud-card p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-game font-bold tracking-wide text-cyan-300 flex items-center gap-1.5">
+                  <i data-lucide="flame" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+                  <span id="home-package-title">Tier Paket Masa Kerja</span>
+                </span>
+                <span id="home-package-badge" class="text-[10px] font-hud uppercase tracking-wider font-bold text-amber-300">Durasi &amp; Quest / Hari</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">40.000 / 6 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(10 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">80.000 / 12 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(15 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">160.000 / 25 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(17 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">320.000 / 50 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(20 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">640.000 / 100 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(22 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">1.240.000 / 200 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(25 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">2.480.000 / 400 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(40 tugas perhari)</p>
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800/90 px-2.5 py-2">
+                  <p class="font-bold text-white">4.960.000 / 800 hari</p>
+                  <p class="text-[10px] text-slate-400 mt-0.5">(80 tugas perhari)</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ======================================================= -->
+          <!-- TAB 2: DOMPET (DEPOSIT & WITHDRAW)                      -->
+          <!-- ======================================================= -->
+          <section id="view-wallet" class="space-y-4 hidden animate-fade-up">
+            <!-- Wallet Balance Banner -->
+            <div class="rounded-2xl game-hud-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-400">Saldo Dompet ERIEN</p>
+                  <p id="wallet-balance-display" class="text-2xl font-extrabold text-white mt-0.5">Rp 0</p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-brand-600/20 border border-brand-500/30 flex items-center justify-center text-brand-400">
+                  <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-700/70 flex items-center justify-between text-[11px] text-slate-300">
+                <span>Deposit: <strong class="text-emerald-400">QRIS Semua Pembayaran</strong></span>
+                <span>Status: <strong class="text-amber-400">Online 24 Jam</strong></span>
+              </div>
+            </div>
+
+            <!-- Sub-Tab Switcher: Deposit vs Withdraw -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-950 border border-slate-800">
+              <button
+                id="subtab-deposit"
+                type="button"
+                onclick="setWalletSubTab('deposit')"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                <span>Deposit</span>
+              </button>
+              <button
+                id="subtab-withdraw"
+                type="button"
+                onclick="setWalletSubTab('withdraw')"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                <span>Withdraw</span>
+              </button>
+            </div>
+
+            <!-- DEPOSIT PANEL -->
+            <div id="panel-deposit" class="rounded-3xl game-hud-card p-4 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-extrabold text-white">Isi Saldo (Deposit)</h2>
+                  <p class="text-xs text-slate-400">Masukkan nominal dan lanjutkan konfirmasi via WhatsApp</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-950/80 text-emerald-400 border border-emerald-800/60 text-[11px] font-bold">
+                  WhatsApp Instan
+                </span>
+              </div>
+              <!-- Quick Preset Buttons: Rp 30.000, Rp 50.000, Rp 100.000, Rp 250.000, Rp 500.000, Rp 2.000.000, Rp 4.000.000 -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-2">Pilih Nominal Cepat</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" onclick="selectDepositAmount(30000)" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 30.000
+                  </button>
+                  <button type="button" onclick="selectDepositAmount(50000)" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 50.000
+                  </button>
+                  <button type="button" onclick="selectDepositAmount(100000)" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 100.000
+                  </button>
+                  <button type="button" onclick="selectDepositAmount(250000)" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 250.000
+                  </button>
+                  <button type="button" onclick="selectDepositAmount(500000)" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 500.000
+                  </button>
+                  <button type="button" onclick="selectDepositAmount(2000000)" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 2.000.000
+                  </button>
+                  <button type="button" onclick="selectDepositAmount(4000000)" class="col-span-3 py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-brand-500 text-xs font-bold text-white transition">
+                    Rp 4.000.000
+                  </button>
+                </div>
+              </div>
+
+              <!-- Custom Deposit Input -->
+              <div>
+                <label for="deposit-amount-input" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Nominal Deposit
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                  <input
+                    id="deposit-amount-input"
+                    type="number"
+                    min="30000"
+                    step="1000"
+                    value="30000"
+                    oninput="updateDepositInstructions()"
+                    class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-sm font-bold text-white"
+                    placeholder="Masukkan nominal deposit"
+                  />
+                </div>
+                <p id="deposit-error-msg" class="text-xs text-rose-400 font-medium mt-1.5 hidden"></p>
+              </div>
+
+              <!-- WhatsApp Transaction Security Notice Card -->
+              <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Keamanan Transaksi</span>
+                  </span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800">
+                    WHATSAPP
+                  </span>
+                </div>
+
+                <div class="rounded-xl bg-emerald-950/35 border border-emerald-700/50 p-3 text-emerald-100 leading-relaxed">
+                  Demi keamanan transaksi silahkan hubungi kami via WHATSAPP
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Nominal deposit: <strong id="dep-summary-amount" class="text-white">Rp 30.000</strong>
+                  </p>
+                  <button
+                    type="button"
+                    onclick="openQrisWhatsAppPayment()"
+                    class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white inline-flex items-center gap-1.5 shrink-0 transition"
+                  >
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                    <span>Hubungi WhatsApp</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- WITHDRAW PANEL -->
+            <div id="panel-withdraw" class="rounded-3xl game-hud-card p-4 space-y-4 hidden">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-extrabold text-white">Penarikan Saldo (Withdraw)</h2>
+                  <p class="text-xs text-slate-400">Tarik saldo ke bank atau e-wallet lokal Anda</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-950/80 text-amber-400 border border-amber-700/60 text-[11px] font-bold">
+                  Lokal ID
+                </span>
+              </div>
+
+              <!-- Saved Payout Account Card & Setup Trigger -->
+              <div id="withdraw-account-setup-card" class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span id="payout-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-700/60 shrink-0">
+                      Belum Diatur
+                    </span>
+                    <span class="text-xs font-bold text-white truncate">Pengaturan Akun Pencairan</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="togglePayoutSetupForm()"
+                    class="px-2.5 py-1 rounded-lg bg-brand-600/20 hover:bg-brand-600/35 border border-brand-500/40 text-[11px] font-bold text-cyan-300 shrink-0 transition"
+                  >
+                    <span id="payout-setup-toggle-label">Atur Akun</span>
+                  </button>
+                </div>
+
+                <div id="saved-payout-account-summary" class="text-[11px] text-slate-400 leading-relaxed">
+                  Wajib mengatur dan menyimpan rekening bank atau e-wallet tujuan terlebih dahulu sebelum melakukan penarikan dana.
+                </div>
+
+                <!-- Payout Account Setup Form -->
+                <div id="payout-setup-form" class="pt-2.5 border-t border-slate-800 space-y-3 hidden">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">Jenis Akun Pencairan</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        id="setup-cat-bank"
+                        type="button"
+                        onclick="setPayoutSetupCategory('bank')"
+                        class="py-2 px-3 rounded-xl border-2 border-brand-500 bg-brand-600/20 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                        <span>Bank</span>
+                      </button>
+                      <button
+                        id="setup-cat-ewallet"
+                        type="button"
+                        onclick="setPayoutSetupCategory('ewallet')"
+                        class="py-2 px-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span>E-Wallet</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="setup-provider-select" class="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Pilih Bank / E-Wallet
+                    </label>
+                    <select
+                      id="setup-provider-select"
+                      onchange="updatePayoutSetupPlaceholder()"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-brand-500 outline-none text-xs font-semibold text-white"
+                    ></select>
+                  </div>
+
+                  <div>
+                    <label id="setup-account-label" for="setup-account-input" class="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Nomor Rekening Bank
+                    </label>
+                    <input
+                      id="setup-account-input"
+                      type="text"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-brand-500 outline-none text-xs text-white placeholder-slate-500"
+                      placeholder="Contoh: 1234567890"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="setup-holder-input" class="block text-[11px] font-semibold text-slate-300 mb-1">
+                      Nama Pemilik Rekening / Akun
+                    </label>
+                    <input
+                      id="setup-holder-input"
+                      type="text"
+                      class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-brand-500 outline-none text-xs text-white placeholder-slate-500"
+                      placeholder="Nama lengkap sesuai rekening / e-wallet"
+                    />
+                  </div>
+
+                  <p id="payout-setup-error" class="text-[11px] text-rose-400 font-medium hidden"></p>
+
+                  <button
+                    type="button"
+                    onclick="savePayoutAccountSettings()"
+                    class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center justify-center gap-1.5"
+                  >
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Simpan Pengaturan Akun</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Withdraw Amount Input -->
+              <div>
+                <label for="withdraw-amount-input" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Nominal Penarikan
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                  <input
+                    id="withdraw-amount-input"
+                    type="number"
+                    min="60000"
+                    step="1000"
+                    value="60000"
+                    class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-sm font-bold text-white"
+                    placeholder="Masukkan nominal penarikan"
+                  />
+                </div>
+                <div class="flex items-center gap-2 mt-2">
+                  <button type="button" onclick="document.getElementById('withdraw-amount-input').value = 60000" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-brand-500 text-[11px] font-semibold text-slate-200">
+                    Rp 60.000
+                  </button>
+                  <button type="button" onclick="document.getElementById('withdraw-amount-input').value = 100000" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-brand-500 text-[11px] font-semibold text-slate-200">
+                    Rp 100.000
+                  </button>
+                  <button type="button" onclick="document.getElementById('withdraw-amount-input').value = 250000" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-brand-500 text-[11px] font-semibold text-slate-200">
+                    Rp 250.000
+                  </button>
+                </div>
+                <p id="withdraw-error-msg" class="text-xs text-rose-400 font-medium mt-1.5 hidden"></p>
+              </div>
+
+              <button
+                id="withdraw-submit-btn"
+                type="button"
+                onclick="submitWithdrawSimulation()"
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-glow transition flex items-center justify-center gap-2"
+              >
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Ajukan Penarikan</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- ======================================================= -->
+          <!-- TAB 3: RIWAYAT TRANSAKSI & TUGAS                        -->
+          <!-- ======================================================= -->
+          <section id="view-history" class="space-y-4 hidden animate-fade-up">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Riwayat Aktivitas &amp; Transaksi</h2>
+              <p class="text-xs text-slate-400">Catatan komisi ulasan game, deposit, dan penarikan saldo.</p>
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              <button
+                type="button"
+                data-history-filter="all"
+                onclick="setHistoryFilter('all')"
+                class="history-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition"
+              >
+                Semua
+              </button>
+              <button
+                type="button"
+                data-history-filter="task"
+                onclick="setHistoryFilter('task')"
+                class="history-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition"
+              >
+                Tugas Game
+              </button>
+              <button
+                type="button"
+                data-history-filter="deposit"
+                onclick="setHistoryFilter('deposit')"
+                class="history-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition"
+              >
+                Deposit
+              </button>
+              <button
+                type="button"
+                data-history-filter="withdraw"
+                onclick="setHistoryFilter('withdraw')"
+                class="history-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition"
+              >
+                Penarikan
+              </button>
+            </div>
+
+            <!-- History Items List -->
+            <div id="history-list" class="space-y-2.5"></div>
+          </section>
+
+          <!-- ======================================================= -->
+          <!-- TAB 4: PROFIL, REFERAL & LOGOUT                         -->
+          <!-- ======================================================= -->
+          <section id="view-profile" class="space-y-4 hidden animate-fade-up">
+            <!-- Profile Header Card -->
+            <div class="rounded-3xl game-hud-card p-4 space-y-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-700 flex items-center justify-center text-white font-extrabold text-xl shadow-glow shrink-0">
+                  <span id="profile-avatar-initial">E</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <h2 id="profile-phone-display" class="text-base font-extrabold text-white truncate">0812xxxx</h2>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold shrink-0">
+                      Terverifikasi
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">Anggota Aktif ERIEN</p>
+                  <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+                    <span class="text-slate-400">Kode NID:</span>
+                    <strong id="profile-nid-code" class="font-mono font-bold text-indigo-400">1987105</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- User Statistics Grid -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-2xl game-hud-card p-3.5">
+                <p class="text-[11px] font-medium text-slate-400">Ulasan Game Selesai</p>
+                <p id="stat-reviews-count" class="text-xl font-extrabold text-white mt-1">0</p>
+              </div>
+              <div class="rounded-2xl game-hud-card p-3.5">
+                <p class="text-[11px] font-medium text-slate-400">Total Komisi Tugas</p>
+                <p id="stat-task-rewards" class="text-lg font-extrabold text-emerald-400 mt-1">Rp 0</p>
+              </div>
+              <div class="rounded-2xl game-hud-card p-3.5">
+                <p class="text-[11px] font-medium text-slate-400">Total Deposit</p>
+                <p id="stat-total-deposit" class="text-lg font-extrabold text-white mt-1">Rp 0</p>
+              </div>
+              <div class="rounded-2xl game-hud-card p-3.5">
+                <p class="text-[11px] font-medium text-slate-400">Total Penarikan</p>
+                <p id="stat-total-withdraw" class="text-lg font-extrabold text-amber-400 mt-1">Rp 0</p>
+              </div>
+            </div>
+
+            <!-- Referral Link Sharing Card -->
+            <div class="rounded-3xl game-hud-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                  <i data-lucide="share-2" class="w-4 h-4"></i>
+                  <span>Undang Teman &amp; Tautan</span>
+                </h3>
+                <span class="text-[11px] font-mono text-emerald-400 font-bold">+Rp 5.000 / Teman</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                <input
+                  id="referral-share-url"
+                  type="text"
+                  readonly
+                  value="https://erien.app/#/pages/signup/signup?nid=1987105"
+                  class="bg-transparent text-[11px] font-mono text-slate-300 w-full outline-none truncate"
+                />
+                <button
+                  type="button"
+                  onclick="copyTextToClipboard(document.getElementById('referral-share-url').value, 'Tautan undangan ERIEN berhasil disalin!')"
+                  class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shrink-0 inline-flex items-center gap-1 transition"
+                >
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Salin</span>
+                </button>
+              </div>
+
+              <!-- Direct Invite Friend Form (+Rp 5.000 Auto Balance) -->
+              <div class="pt-2 border-t border-slate-700/60 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-semibold text-slate-300">Kirim Undangan Teman</span>
+                  <span class="text-slate-400">Teman Diundang: <strong id="stat-invited-count" class="text-white">0</strong></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input
+                    id="invite-friend-phone"
+                    type="tel"
+                    class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-brand-500 outline-none text-xs text-white placeholder-slate-500"
+                    placeholder="Nomor HP / WA teman (08xx)"
+                  />
+                  <button
+                    type="button"
+                    onclick="handleInviteFriend()"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white text-xs font-bold shrink-0 inline-flex items-center gap-1.5 transition"
+                  >
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                    <span>Undang (+5.000)</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                Setiap undang teman, saldo akun otomatis bertambah <strong class="text-emerald-400">Rp 5.000</strong> dengan kode undangan <strong class="text-white font-mono">1987105</strong>.
+              </p>
+            </div>
+
+            <!-- Logout Button (Returns user to initial Registration/Login landing screen) -->
+            <button
+              type="button"
+              onclick="handleLogout()"
+              class="w-full py-3.5 px-4 rounded-2xl bg-rose-950/70 hover:bg-rose-900/80 active:scale-[0.99] text-rose-300 border border-rose-800/80 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2"
+            >
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar (Logout)</span>
+            </button>
+          </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav aria-label="Navigasi Utama" class="fixed sm:absolute bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-cyan-500/25 px-2 py-1.5">
+          <div class="max-w-[430px] mx-auto grid grid-cols-4 gap-1">
+            <button
+              id="nav-home"
+              type="button"
+              onclick="switchTab('home')"
+              class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-brand-400 bg-brand-950/60 font-bold text-[11px] transition"
+            >
+              <i data-lucide="gamepad-2" class="w-5 h-5 mb-0.5"></i>
+              <span>Tugas Game</span>
+            </button>
+
+            <button
+              id="nav-wallet"
+              type="button"
+              onclick="switchTab('wallet')"
+              class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-400 hover:text-white font-semibold text-[11px] transition"
+            >
+              <i data-lucide="wallet" class="w-5 h-5 mb-0.5"></i>
+              <span>Dompet</span>
+            </button>
+
+            <button
+              id="nav-history"
+              type="button"
+              onclick="switchTab('history')"
+              class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-400 hover:text-white font-semibold text-[11px] transition"
+            >
+              <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
+              <span>Riwayat</span>
+            </button>
+
+            <button
+              id="nav-profile"
+              type="button"
+              onclick="switchTab('profile')"
+              class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-400 hover:text-white font-semibold text-[11px] transition"
+            >
+              <i data-lucide="user" class="w-5 h-5 mb-0.5"></i>
+              <span>Profil</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- ======================================================= -->
+        <!-- INTERACTIVE PLAY STORE GAME REVIEW MODAL                -->
+        <!-- ======================================================= -->
+        <div id="review-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-xs p-0 sm:p-4">
+          <div class="w-full max-w-[430px] bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-800 animate-fade-up space-y-4">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="modal-game-badge" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-700 text-white flex items-center justify-center shrink-0">
+                  <i id="modal-game-icon" data-lucide="gamepad-2" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Google Play Store</span>
+                  <h3 id="modal-game-title" class="text-sm font-extrabold text-white truncate">Nama Game</h3>
+                  <p id="modal-game-meta" class="text-[11px] text-slate-400 truncate">Developer • Kategori</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="closeReviewModal()"
+                class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                aria-label="Tutup modal"
+              >
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <!-- Simulated Play Store Link Strip -->
+            <div class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 flex items-center justify-between text-[11px]">
+              <span class="text-slate-400 flex items-center gap-1.5 truncate">
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                <span id="modal-playstore-pkg" class="font-mono truncate">play.google.com/store/apps/details?id=...</span>
+              </span>
+              <span class="text-emerald-400 font-bold shrink-0 ml-2">+<span id="modal-game-reward">Rp 2.500</span></span>
+            </div>
+
+            <!-- Star Rating Picker (1 - 5) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-slate-300">
+                Pilih Rating Bintang (1–5)
+              </label>
+              <div class="flex items-center justify-between bg-slate-950 px-3 py-2.5 rounded-xl border border-slate-800">
+                <div id="modal-stars-row" class="flex items-center gap-1"></div>
+                <span id="modal-stars-label" class="text-xs font-bold text-amber-400">5 / 5 Bintang</span>
+              </div>
+            </div>
+
+            <!-- Review Textarea -->
+            <div class="space-y-1.5">
+              <label for="modal-review-textarea" class="block text-xs font-semibold text-slate-300">
+                Tulis Ulasan Game Anda (min. 10 karakter)
+              </label>
+              <textarea
+                id="modal-review-textarea"
+                rows="3"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 outline-none text-xs text-white placeholder-slate-500 resize-none"
+                placeholder="Tulis pengalaman bermain Anda (grafis, kontrol, keseruan)..."
+              ></textarea>
+              <p id="modal-review-error" class="text-xs text-rose-400 font-medium hidden"></p>
+            </div>
+
+            <button
+              type="button"
+              onclick="submitModalReview()"
+              class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2"
+            >
+              <i data-lucide="award" class="w-4 h-4"></i>
+              <span>Kirim Ulasan &amp; Klaim Komisi</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC & STATE MANAGEMENT                      -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'erien_app_session_state_v4';
+    const APP_INSTANCE_ID = 'ERIEN-PLAYSTORE-QUEST-APP-V1';
+    const MIN_DEPOSIT = 30000;
+    const MIN_WITHDRAW = 60000;
+    const DEFAULT_NID = '1987105';
+    const TASK_REWARD = 2500;
+    const INVITE_BONUS = 5000;
+
+    // 10 Less-Famous Play Store Games, each awarding Rp 2.500 upon rating & review completion
+    const PLAYSTORE_GAMES = [
+      {
+        id: 'game-astral-drift',
+        packageId: 'com.nicheforge.astraldrift',
+        title: 'Astral Drift: Void Courier',
+        developer: 'NicheForge Studio',
+        genre: 'Arcade Sci-Fi',
+        ratingAvg: '4.2',
+        downloads: '50RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-blue-600 to-indigo-800',
+        iconName: 'swords',
+        sampleReview: 'Konsep kurir luar angkasa yang unik dengan kontrol jetpack yang responsif.'
+      },
+      {
+        id: 'game-kuih-quest',
+        packageId: 'id.warungbit.kuihquest',
+        title: 'Kuih Quest: Nusantara Cozy',
+        developer: 'WarungBit Games',
+        genre: 'Puzzle Santai',
+        ratingAvg: '4.4',
+        downloads: '25RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-amber-500 to-orange-700',
+        iconName: 'crosshair',
+        sampleReview: 'Suasana santai bertema jajanan tradisional dengan teka-teki yang menenangkan.'
+      },
+      {
+        id: 'game-iron-orchard',
+        packageId: 'com.sproutgear.ironorchard',
+        title: 'Iron Orchard: Clockwork Farm',
+        developer: 'SproutGear Interactive',
+        genre: 'Simulasi Kebun',
+        ratingAvg: '4.1',
+        downloads: '10RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-yellow-600 to-amber-800',
+        iconName: 'shield',
+        sampleReview: 'Perpaduan berkebun dan mesin uap kecil memberikan sensasi manajemen yang beda.'
+      },
+      {
+        id: 'game-lantern-keepers',
+        packageId: 'com.mistyink.lanternkeepers',
+        title: 'Lantern Keepers of Kora',
+        developer: 'MistyInk Works',
+        genre: 'Petualangan Indie',
+        ratingAvg: '4.5',
+        downloads: '15RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-rose-600 to-red-800',
+        iconName: 'boxes',
+        sampleReview: 'Ilustrasi lentera di malam hari terlihat estetik dan musik latarnya menenangkan.'
+      },
+      {
+        id: 'game-hex-bazaar',
+        packageId: 'com.tilecraftlab.hexbazaar',
+        title: 'Hex Bazaar: Merchant Guild',
+        developer: 'TileCraft Lab',
+        genre: 'Strategi Dagang',
+        ratingAvg: '4.3',
+        downloads: '30RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-violet-600 to-purple-800',
+        iconName: 'sparkles',
+        sampleReview: 'Menyusun rute dagang di peta heksagonal cukup menantang dan bikin penasaran.'
+      },
+      {
+        id: 'game-trench-signal',
+        packageId: 'com.staticwave.trenchsignal',
+        title: 'Trench Signal: Deep Sonar',
+        developer: 'StaticWave Mobile',
+        genre: 'Survival Taktis',
+        ratingAvg: '4.2',
+        downloads: '10RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-slate-600 to-zinc-800',
+        iconName: 'target',
+        sampleReview: 'Permainan deteksi sonar bawah laut terasa tegang dan cocok untuk pencinta strategi.'
+      },
+      {
+        id: 'game-paper-duelist',
+        packageId: 'com.folddeck.paperduelist',
+        title: 'Paper Duelist: Origami Tactics',
+        developer: 'FoldDeck Studio',
+        genre: 'Kartu Taktik',
+        ratingAvg: '4.4',
+        downloads: '40RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-orange-500 to-red-700',
+        iconName: 'crown',
+        sampleReview: 'Desain karakter lipatan kertas kreatif dengan kombinasi kartu yang bervariasi.'
+      },
+      {
+        id: 'game-tramline-hop',
+        packageId: 'com.railpocket.tramlinehop',
+        title: 'Tramline Hop: Old Quarter',
+        developer: 'RailPocket Games',
+        genre: 'Arkade Refleks',
+        ratingAvg: '4.1',
+        downloads: '20RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-green-600 to-emerald-800',
+        iconName: 'trophy',
+        sampleReview: 'Mengatur jalur trem kota tua melatih fokus dan cukup seru dimainkan singkat.'
+      },
+      {
+        id: 'game-moss-atelier',
+        packageId: 'com.terracotta.mossatelier',
+        title: 'Moss Atelier: Terrarium Craft',
+        developer: 'TerraCotta Indie',
+        genre: 'Kreatif Santai',
+        ratingAvg: '4.6',
+        downloads: '35RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-lime-600 to-green-800',
+        iconName: 'cube',
+        sampleReview: 'Merangkai tanaman lumut dan batu di dalam kaca sangat pas untuk melepas penat.'
+      },
+      {
+        id: 'game-pulse-courier',
+        packageId: 'com.neonwire.pulsecourier',
+        title: 'Pulse Courier: Cyber Alley',
+        developer: 'NeonWire Digital',
+        genre: 'Runner Ritme',
+        ratingAvg: '4.3',
+        downloads: '50RB+ Unduhan',
+        reward: TASK_REWARD,
+        badgeColor: 'from-cyan-600 to-blue-800',
+        iconName: 'zap',
+        sampleReview: 'Lari menyusuri gang neon mengikuti ritme musik terasa cepat dan energik.'
+      }
+    ];
+
+    // Withdrawal Payout Channels (Local Banks & Local E-Wallets, unique names)
+    const WITHDRAW_CHANNELS = {
+      bank: [
+        { code: 'BCA', name: 'Bank BCA' },
+        { code: 'BRI', name: 'Bank BRI' },
+        { code: 'BNI', name: 'Bank BNI' },
+        { code: 'MANDIRI', name: 'Bank Mandiri' },
+        { code: 'SEABANK', name: 'SeaBank' },
+        { code: 'JAGO', name: 'Bank Jago' }
+      ],
+      ewallet: [
+        { code: 'GOPAY', name: 'GOPAY' },
+        { code: 'DANA', name: 'DANA' },
+        { code: 'OVO', name: 'OVO' },
+        { code: 'SHOPEEPAY', name: 'ShopeePay' },
+        { code: 'LINKAJA', name: 'LinkAja' }
+      ]
+    };
+
+    function detectReferralFromUrl() {
+      try {
+        const searchParams = new URLSearchParams(window.location.search || '');
+        const queryNid = searchParams.get('nid') || searchParams.get('ref');
+        if (queryNid && queryNid.trim()) return queryNid.trim();
+
+        const hash = window.location.hash || '';
+        const qIndex = hash.indexOf('?');
+        if (qIndex >= 0) {
+          const hashParams = new URLSearchParams(hash.slice(qIndex + 1));
+          const hashNid = hashParams.get('nid') || hashParams.get('ref');
+          if (hashNid && hashNid.trim()) return hashNid.trim();
+        }
+      } catch (_) {}
+      return DEFAULT_NID;
+    }
+
+    function createFreshTasksForAccount() {
+      return PLAYSTORE_GAMES.map((game) => ({
+        ...game,
+        reward: TASK_REWARD,
+        completed: false,
+        userRating: 0,
+        userReview: '',
+        completedAt: null
+      }));
+    }
+
+    function createEmptyAccountRecord(phone, password, referralCode, userId) {
+      return {
+        phone,
+        password,
+        boundAppId: APP_INSTANCE_ID,
+        referralCode: referralCode || DEFAULT_NID,
+        userId: userId || referralCode || DEFAULT_NID,
+        balance: 0,
+        hasDeposited: false,
+        invitedFriends: [],
+        payoutAccount: null,
+        tasks: createFreshTasksForAccount(),
+        history: []
+      };
+    }
+
+    function createDefaultState() {
+      const detectedNid = detectReferralFromUrl();
+      return {
+        isLoggedIn: false,
+        hasDeposited: false,
+        invitedFriends: [],
+        payoutAccount: null,
+        registeredPhones: [],
+        registeredAccounts: {},
+        user: {
+          phone: '',
+          password: '',
+          referralCode: detectedNid,
+          userId: detectedNid
+        },
+        balance: 0,
+        tasks: createFreshTasksForAccount(),
+        history: [],
+        ui: {
+          lang: 'id',
+          landingTab: 'signup',
+          activeTab: 'home',
+          walletSubTab: 'deposit',
+          taskFilter: 'all',
+          historyFilter: 'all',
+          withdrawCategory: 'bank',
+          withdrawProvider: 'BCA',
+          payoutSetupOpen: false,
+          payoutSetupCategory: 'bank',
+          payoutSetupProvider: 'BCA',
+          activeModalTaskId: null,
+          modalSelectedStars: 5
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const fallback = createDefaultState();
+        const mergedHistory = Array.isArray(parsed.history) ? parsed.history : [];
+        const hasDepositHistory = mergedHistory.some((h) => h && h.type === 'deposit');
+        const mergedTasks = Array.isArray(parsed.tasks) && parsed.tasks.length
+          ? parsed.tasks.map((t) => ({ ...t, reward: TASK_REWARD }))
+          : fallback.tasks;
+
+        const normalizedPhones = Array.from(new Set([
+          ...(Array.isArray(parsed.registeredPhones) ? parsed.registeredPhones : []),
+          ...Object.keys(parsed.registeredAccounts || {}),
+          ...(parsed.user && parsed.user.phone ? [parsed.user.phone] : [])
+        ].map((p) => normalizePhoneNumber(p)).filter(Boolean)));
+
+        const mergedAccounts = { ...(parsed.registeredAccounts || {}) };
+        if (parsed.user && parsed.user.phone) {
+          const activeNorm = normalizePhoneNumber(parsed.user.phone);
+          if (activeNorm && !mergedAccounts[activeNorm]) {
+            mergedAccounts[activeNorm] = {
+              phone: parsed.user.phone,
+              password: parsed.user.password || '',
+              referralCode: parsed.user.referralCode || parsed.user.userId || DEFAULT_NID,
+              userId: parsed.user.userId || parsed.user.referralCode || DEFAULT_NID
+            };
+          }
+        }
+
+        return {
+          ...fallback,
+          ...parsed,
+          hasDeposited: Boolean(parsed.hasDeposited || hasDepositHistory),
+          invitedFriends: Array.isArray(parsed.invitedFriends) ? parsed.invitedFriends : [],
+          registeredPhones: normalizedPhones,
+          registeredAccounts: mergedAccounts,
+          payoutAccount: parsed.payoutAccount && parsed.payoutAccount.accountNumber && parsed.payoutAccount.holderName
+            ? parsed.payoutAccount
+            : null,
+          user: { ...fallback.user, ...(parsed.user || {}) },
+          ui: { ...fallback.ui, ...(parsed.ui || {}) },
+          tasks: mergedTasks,
+          history: mergedHistory
+        };
+      } catch (_) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function handleInviteFriend() {
+      const phoneInput = document.getElementById('invite-friend-phone');
+      const friendPhone = (phoneInput?.value || '').trim();
+
+      if (friendPhone.length < 8) {
+        showToast('Masukkan nomor HP / WhatsApp teman yang valid.', 'error');
+        return;
+      }
+
+      const nowLabel = formatTimestamp(new Date());
+      state.invitedFriends.unshift({
+        phone: friendPhone,
+        bonus: INVITE_BONUS,
+        timestamp: nowLabel
+      });
+      state.balance += INVITE_BONUS;
+      state.history.unshift({
+        id: `tx-inv-${Date.now()}`,
+        type: 'task',
+        title: `Bonus Undang Teman (${friendPhone})`,
+        detail: `Kode Referral ${state.user.referralCode || DEFAULT_NID}`,
+        amount: INVITE_BONUS,
+        status: 'Masuk Saldo',
+        timestamp: nowLabel
+      });
+
+      if (phoneInput) phoneInput.value = '';
+      saveState();
+      renderAllDashboard();
+      showToast(`Undang teman berhasil! Saldo bertambah ${formatRupiah(INVITE_BONUS)}.`, 'success');
+    }
+
+    function hasCompletedDeposit() {
+      if (state.hasDeposited) return true;
+      return Array.isArray(state.history) && state.history.some((item) => item.type === 'deposit');
+    }
+
+    function redirectToDepositView() {
+      closeReviewModal();
+      switchTab('wallet');
+      setWalletSubTab('deposit');
+      const amtInput = document.getElementById('deposit-amount-input');
+      if (amtInput) {
+        amtInput.focus();
+      }
+    }
+
+    function blockRatingBeforeDeposit() {
+      showToast('Isi saldo terlebih dahulu', 'error');
+      redirectToDepositView();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function normalizePhoneNumber(phone) {
+      return String(phone || '').replace(/\D+/g, '');
+    }
+
+    function formatRupiah(amount) {
+      const num = Number(amount) || 0;
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function formatTimestamp(dateObj) {
+      return dateObj.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // =========================================================
+    // WITHDRAWAL SYSTEM & PAYOUT ACCOUNT SETUP (MINIMAL RP 60.000)
+    // =========================================================
+    function togglePayoutSetupForm(forceOpen = null) {
+      const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.ui.payoutSetupOpen;
+      state.ui.payoutSetupOpen = nextOpen;
+
+      const formEl = document.getElementById('payout-setup-form');
+      const labelEl = document.getElementById('payout-setup-toggle-label');
+      const errEl = document.getElementById('payout-setup-error');
+
+      if (formEl) {
+        if (nextOpen) {
+          formEl.classList.remove('hidden');
+          const existing = state.payoutAccount;
+          const cat = existing?.category || state.ui.payoutSetupCategory || 'bank';
+          setPayoutSetupCategory(cat, existing?.provider);
+          const accInput = document.getElementById('setup-account-input');
+          const holderInput = document.getElementById('setup-holder-input');
+          if (accInput && existing?.accountNumber) accInput.value = existing.accountNumber;
+          if (holderInput && existing?.holderName) holderInput.value = existing.holderName;
+        } else {
+          formEl.classList.add('hidden');
+        }
+      }
+
+      if (labelEl) {
+        labelEl.textContent = nextOpen ? 'Tutup' : (state.payoutAccount ? 'Ubah Akun' : 'Atur Akun');
+      }
+      if (errEl) errEl.classList.add('hidden');
+
+      saveState();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setPayoutSetupCategory(category, preferredProvider = null) {
+      state.ui.payoutSetupCategory = category;
+      const bankBtn = document.getElementById('setup-cat-bank');
+      const ewBtn = document.getElementById('setup-cat-ewallet');
+      const selectEl = document.getElementById('setup-provider-select');
+
+      if (bankBtn && ewBtn) {
+        if (category === 'ewallet') {
+          ewBtn.className = 'py-2 px-3 rounded-xl border-2 border-brand-500 bg-brand-600/20 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+          bankBtn.className = 'py-2 px-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+        } else {
+          bankBtn.className = 'py-2 px-3 rounded-xl border-2 border-brand-500 bg-brand-600/20 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+          ewBtn.className = 'py-2 px-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+        }
+      }
+
+      const channels = WITHDRAW_CHANNELS[category] || WITHDRAW_CHANNELS.bank;
+      if (selectEl) {
+        selectEl.innerHTML = channels
+          .map((ch) => `<option value="${ch.code}">${ch.name}</option>`)
+          .join('');
+        const targetCode = preferredProvider || state.ui.payoutSetupProvider;
+        if (channels.some((c) => c.code === targetCode)) {
+          selectEl.value = targetCode;
+        } else {
+          selectEl.value = channels[0].code;
+        }
+        state.ui.payoutSetupProvider = selectEl.value;
+      }
+
+      updatePayoutSetupPlaceholder();
+      saveState();
+    }
+
+    function updatePayoutSetupPlaceholder() {
+      const selectEl = document.getElementById('setup-provider-select');
+      const labelEl = document.getElementById('setup-account-label');
+      const inputEl = document.getElementById('setup-account-input');
+      if (!selectEl || !labelEl || !inputEl) return;
+
+      state.ui.payoutSetupProvider = selectEl.value;
+      const isEwallet = state.ui.payoutSetupCategory === 'ewallet';
+      labelEl.textContent = isEwallet ? 'Nomor HP E-Wallet' : 'Nomor Rekening Bank';
+      inputEl.placeholder = isEwallet ? 'Contoh: 081234567890' : 'Contoh: 1234567890';
+      saveState();
+    }
+
+    function savePayoutAccountSettings() {
+      const category = state.ui.payoutSetupCategory || 'bank';
+      const selectEl = document.getElementById('setup-provider-select');
+      const accountInput = document.getElementById('setup-account-input');
+      const holderInput = document.getElementById('setup-holder-input');
+      const errEl = document.getElementById('payout-setup-error');
+
+      const channels = WITHDRAW_CHANNELS[category] || WITHDRAW_CHANNELS.bank;
+      const providerObj = channels.find((c) => c.code === selectEl?.value) || channels[0];
+      const accountNumber = (accountInput?.value || '').trim();
+      const holderName = (holderInput?.value || '').trim();
+
+      if (accountNumber.length < 6) {
+        if (errEl) {
+          errEl.textContent = 'Masukkan nomor rekening bank atau nomor e-wallet yang valid (min. 6 digit).';
+          errEl.classList.remove('hidden');
+        }
+        showToast('Nomor rekening / e-wallet belum valid.', 'error');
+        return;
+      }
+
+      if (holderName.length < 3) {
+        if (errEl) {
+          errEl.textContent = 'Masukkan nama pemilik rekening / e-wallet sesuai identitas.';
+          errEl.classList.remove('hidden');
+        }
+        showToast('Nama pemilik akun wajib diisi.', 'error');
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+
+      state.payoutAccount = {
+        category,
+        providerCode: providerObj.code,
+        providerName: providerObj.name,
+        accountNumber,
+        holderName
+      };
+      state.ui.payoutSetupOpen = false;
+
+      saveState();
+      renderPayoutAccountSummary();
+      const formEl = document.getElementById('payout-setup-form');
+      const toggleLabel = document.getElementById('payout-setup-toggle-label');
+      if (formEl) formEl.classList.add('hidden');
+      if (toggleLabel) toggleLabel.textContent = 'Ubah Akun';
+      showToast(`Akun pencairan ${providerObj.name} berhasil disimpan!`, 'success');
+    }
+
+    function renderPayoutAccountSummary() {
+      const badgeEl = document.getElementById('payout-status-badge');
+      const summaryEl = document.getElementById('saved-payout-account-summary');
+      const toggleLabel = document.getElementById('payout-setup-toggle-label');
+      const submitBtn = document.getElementById('withdraw-submit-btn');
+
+      if (!badgeEl || !summaryEl) return;
+
+      if (state.payoutAccount && state.payoutAccount.accountNumber && state.payoutAccount.holderName) {
+        const acc = state.payoutAccount;
+        const typeLabel = acc.category === 'ewallet' ? 'E-Wallet' : 'Bank';
+        badgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/60 shrink-0';
+        badgeEl.textContent = 'Tersimpan';
+        summaryEl.innerHTML = `
+          <div class="text-white font-bold">${acc.providerName} <span class="text-[10px] font-normal text-cyan-300">(${typeLabel})</span></div>
+          <div class="text-slate-300 mt-0.5 font-mono">${acc.accountNumber} &bull; a.n. ${acc.holderName.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+        `;
+        if (toggleLabel && !state.ui.payoutSetupOpen) toggleLabel.textContent = 'Ubah Akun';
+        if (submitBtn) submitBtn.classList.remove('opacity-60');
+      } else {
+        badgeEl.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-700/60 shrink-0';
+        badgeEl.textContent = 'Wajib Diatur';
+        summaryEl.innerHTML = `
+          <span class="text-amber-200/90">Belum ada akun bank atau e-wallet tersimpan. Klik <strong class="underline">Atur Akun</strong> untuk mengisi data pencairan sebelum menarik dana.</span>
+        `;
+        if (toggleLabel && !state.ui.payoutSetupOpen) toggleLabel.textContent = 'Atur Akun';
+        if (submitBtn) submitBtn.classList.add('opacity-60');
+      }
+    }
+
+    function submitWithdrawSimulation() {
+      const amountInput = document.getElementById('withdraw-amount-input');
+      const errorEl = document.getElementById('withdraw-error-msg');
+      const amount = Number(amountInput?.value || 0);
+
+      if (!state.payoutAccount || !state.payoutAccount.accountNumber || !state.payoutAccount.holderName) {
+        if (errorEl) {
+          errorEl.textContent = 'Wajib mengatur pengaturan akun bank atau e-wallet terlebih dahulu sebelum penarikan dana.';
+          errorEl.classList.remove('hidden');
+        }
+        togglePayoutSetupForm(true);
+        showToast('Silakan atur dan simpan akun bank atau e-wallet terlebih dahulu.', 'error');
+        return;
+      }
+
+      if (!amount || isNaN(amount) || amount < MIN_WITHDRAW) {
+        errorEl.textContent = `Nominal penarikan belum memenuhi ketentuan (${formatRupiah(MIN_WITHDRAW)}).`;
+        errorEl.classList.remove('hidden');
+        showToast('Nominal penarikan tidak valid.', 'error');
+        return;
+      }
+
+      if (amount > state.balance) {
+        errorEl.textContent = 'Saldo akun tidak mencukupi untuk penarikan ini.';
+        errorEl.classList.remove('hidden');
+        showToast('Saldo tidak mencukupi.', 'error');
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+      const nowLabel = formatTimestamp(new Date());
+      const acc = state.payoutAccount;
+
+      state.balance -= amount;
+      state.history.unshift({
+        id: `tx-wd-${Date.now()}`,
+        type: 'withdraw',
+        title: `Penarikan ke ${acc.providerName}`,
+        detail: `${acc.accountNumber} • a.n. ${acc.holderName}`,
+        amount: amount,
+        status: 'Diproses',
+        timestamp: nowLabel
+      });
+
+      saveState();
+      renderAllDashboard();
+      showToast(`Pengajuan penarikan ${formatRupiah(amount)} ke ${acc.providerName} berhasil!`, 'success');
+    }
+
+    let toastTimer = null;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const textEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+      if (!container || !textEl) return;
+
+      textEl.textContent = message;
+      container.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-[390px] w-[calc(100%-2rem)] px-4 py-3 rounded-2xl shadow-xl border flex items-center justify-between gap-3 text-xs font-semibold animate-fade-up ';
+
+      if (type === 'error') {
+        container.className += 'bg-rose-950/95 text-rose-100 border-rose-700/80';
+        if (iconEl) iconEl.setAttribute('data-lucide', 'alert-circle');
+      } else if (type === 'success') {
+        container.className += 'bg-emerald-950/95 text-emerald-100 border-emerald-700/80';
+        if (iconEl) iconEl.setAttribute('data-lucide', 'check-circle-2');
+      } else {
+        container.className += 'bg-slate-900/95 text-slate-100 border-slate-700';
+        if (iconEl) iconEl.setAttribute('data-lucide', 'info');
+      }
+
+      container.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3500);
+    }
+
+    function hideToast() {
+      const container = document.getElementById('toast-container');
+      if (container) container.classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin!') {
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast(successMsg, 'success');
+      } catch (_) {
+        showToast('Gagal menyalin teks.', 'error');
+      }
+    }
+
+    // =========================================================
+    // AUTHENTICATION & LANDING SCREEN HANDLERS
+    // =========================================================
+    function setLandingAuthTab(tab) {
+      state.ui.landingTab = tab;
+      const signupTabBtn = document.getElementById('landing-tab-signup');
+      const loginTabBtn = document.getElementById('landing-tab-login');
+      const signupForm = document.getElementById('landing-form-signup');
+      const loginForm = document.getElementById('landing-form-login');
+
+      if (!signupTabBtn || !loginTabBtn || !signupForm || !loginForm) return;
+
+      if (tab === 'login') {
+        loginTabBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-sm transition';
+        signupTabBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+        loginForm.classList.remove('hidden');
+        signupForm.classList.add('hidden');
+      } else {
+        signupTabBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-sm transition';
+        loginTabBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+        signupForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+      }
+      saveState();
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      const icon = btnEl ? btnEl.querySelector('i') : null;
+      if (icon) {
+        icon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function handleLandingSignup(event) {
+      event.preventDefault();
+      const phone = (document.getElementById('reg-phone')?.value || '').trim();
+      const password = document.getElementById('reg-password')?.value || '';
+      const confirmPassword = document.getElementById('reg-confirm-password')?.value || '';
+      const referral = (document.getElementById('reg-referral')?.value || DEFAULT_NID).trim() || DEFAULT_NID;
+      const normalizedPhone = normalizePhoneNumber(phone);
+
+      if (normalizedPhone.length < 8) {
+        showToast('Masukkan nomor HP / WhatsApp yang valid.', 'error');
+        return;
+      }
+      const existingPhones = Array.isArray(state.registeredPhones) ? state.registeredPhones : [];
+      const existingAccounts = state.registeredAccounts || {};
+      if (existingPhones.includes(normalizedPhone) || Boolean(existingAccounts[normalizedPhone])) {
+        showToast('Peringatan: Nomor ini sudah terdaftar! 1 nomor hanya bisa mendaftar 1 kali dan terikat ke 1 aplikasi.', 'error');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('Kata sandi minimal 6 karakter.', 'error');
+        return;
+      }
+      if (password !== confirmPassword) {
+        showToast('Konfirmasi kata sandi tidak cocok.', 'error');
+        return;
+      }
+
+      const freshAccount = createEmptyAccountRecord(phone, password, referral, referral);
+
+      state.isLoggedIn = true;
+      state.registeredPhones = Array.from(new Set([...(state.registeredPhones || []), normalizedPhone]));
+      state.registeredAccounts = {
+        ...(state.registeredAccounts || {}),
+        [normalizedPhone]: freshAccount
+      };
+      state.user = {
+        phone,
+        password,
+        boundAppId: APP_INSTANCE_ID,
+        referralCode: referral,
+        userId: referral
+      };
+      state.balance = 0;
+      state.hasDeposited = false;
+      state.invitedFriends = [];
+      state.payoutAccount = null;
+      state.tasks = createFreshTasksForAccount();
+      state.history = [];
+      state.ui.activeTab = 'home';
+      state.ui.taskFilter = 'all';
+
+      saveState();
+      enterAuthenticatedApp();
+      showToast('Pendaftaran berhasil! Saldo awal Rp 0 dan tugas terkunci hingga deposit.', 'success');
+    }
+
+    function handleLandingLogin(event) {
+      event.preventDefault();
+      const phone = (document.getElementById('login-phone')?.value || '').trim();
+      const password = document.getElementById('login-password')?.value || '';
+      const normalizedPhone = normalizePhoneNumber(phone);
+
+      if (normalizedPhone.length < 8 || password.length < 4) {
+        showToast('Nomor HP atau kata sandi tidak valid.', 'error');
+        return;
+      }
+
+      const registeredList = Array.isArray(state.registeredPhones) ? state.registeredPhones : [];
+      const accountMap = state.registeredAccounts || {};
+      const matchedAccount = accountMap[normalizedPhone] || null;
+      const isRegisteredPhone = Boolean(matchedAccount) || registeredList.includes(normalizedPhone);
+
+      if (!isRegisteredPhone) {
+        showToast('Peringatan: Nomor ini belum terdaftar! Silakan daftar akun terlebih dahulu.', 'error');
+        setLandingAuthTab('signup');
+        const regPhoneInput = document.getElementById('reg-phone');
+        if (regPhoneInput) {
+          regPhoneInput.value = phone;
+          regPhoneInput.focus();
+        }
+        return;
+      }
+
+      const boundAppId = matchedAccount?.boundAppId || state.user?.boundAppId || APP_INSTANCE_ID;
+      if (boundAppId !== APP_INSTANCE_ID) {
+        showToast('Peringatan: 1 nomor hanya berlaku untuk 1 aplikasi dan sudah terikat pada aplikasi lain.', 'error');
+        return;
+      }
+
+      const savedPassword = matchedAccount?.password || (
+        normalizePhoneNumber(state.user?.phone) === normalizedPhone ? state.user?.password : ''
+      );
+
+      if (savedPassword && savedPassword !== password) {
+        showToast('Kata sandi salah. Silakan periksa kembali.', 'error');
+        return;
+      }
+
+      const isDifferentFromCurrentUser = normalizePhoneNumber(state.user?.phone) !== normalizedPhone;
+      const accountRecord = matchedAccount || (
+        isDifferentFromCurrentUser
+          ? createEmptyAccountRecord(phone, password, DEFAULT_NID, DEFAULT_NID)
+          : {
+              phone: state.user?.phone || phone,
+              password: savedPassword || password,
+              referralCode: state.user?.referralCode || DEFAULT_NID,
+              userId: state.user?.userId || state.user?.referralCode || DEFAULT_NID,
+              balance: state.balance,
+              hasDeposited: state.hasDeposited,
+              invitedFriends: state.invitedFriends,
+              payoutAccount: state.payoutAccount,
+              tasks: state.tasks,
+              history: state.history
+            }
+      );
+
+      const hasAccountDeposit = Boolean(
+        accountRecord.hasDeposited ||
+        (Array.isArray(accountRecord.history) && accountRecord.history.some((h) => h && h.type === 'deposit'))
+      );
+
+      state.isLoggedIn = true;
+      state.registeredAccounts = {
+        ...accountMap,
+        [normalizedPhone]: {
+          ...accountRecord,
+          phone: accountRecord.phone || phone,
+          password: savedPassword || password,
+          hasDeposited: hasAccountDeposit
+        }
+      };
+      state.user = {
+        phone: accountRecord.phone || phone,
+        password: savedPassword || password,
+        boundAppId: APP_INSTANCE_ID,
+        referralCode: accountRecord.referralCode || DEFAULT_NID,
+        userId: accountRecord.userId || accountRecord.referralCode || DEFAULT_NID
+      };
+      state.balance = hasAccountDeposit ? (Number(accountRecord.balance) || 0) : 0;
+      state.hasDeposited = hasAccountDeposit;
+      state.invitedFriends = Array.isArray(accountRecord.invitedFriends) ? accountRecord.invitedFriends : [];
+      state.payoutAccount = accountRecord.payoutAccount || null;
+      state.tasks = Array.isArray(accountRecord.tasks) && accountRecord.tasks.length
+        ? accountRecord.tasks.map((t) => ({
+            ...t,
+            reward: TASK_REWARD,
+            completed: hasAccountDeposit ? Boolean(t.completed) : false
+          }))
+        : createFreshTasksForAccount();
+      state.history = Array.isArray(accountRecord.history) ? accountRecord.history : [];
+      state.ui.activeTab = 'home';
+
+      saveState();
+      enterAuthenticatedApp();
+      showToast('Berhasil masuk ke akun ERIEN!', 'success');
+    }
+
+    function handleLogout() {
+      state.isLoggedIn = false;
+      saveState();
+      showLandingAuthScreen();
+      showToast('Anda telah keluar dari akun ERIEN.', 'info');
+    }
+
+    function showLandingAuthScreen() {
+      const landing = document.getElementById('auth-landing-screen');
+      const appShell = document.getElementById('authenticated-app-shell');
+      const nid = state.user?.referralCode || state.user?.userId || DEFAULT_NID;
+
+      const landingNidBadge = document.getElementById('landing-nid-badge');
+      const regRefInput = document.getElementById('reg-referral');
+      if (landingNidBadge) landingNidBadge.textContent = nid;
+      if (regRefInput && !regRefInput.value) regRefInput.value = nid;
+
+      if (appShell) appShell.classList.add('hidden');
+      if (landing) {
+        landing.classList.remove('hidden');
+        landing.classList.add('flex');
+      }
+
+      setLandingAuthTab(state.ui?.landingTab || 'signup');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function enterAuthenticatedApp() {
+      const landing = document.getElementById('auth-landing-screen');
+      const appShell = document.getElementById('authenticated-app-shell');
+      if (landing) landing.classList.add('hidden');
+      if (appShell) appShell.classList.remove('hidden');
+      renderAllDashboard();
+    }
+
+    // =========================================================
+    // NAVIGATION & SUB-TABS
+    // =========================================================
+    function switchTab(tabName) {
+      state.ui.activeTab = tabName;
+      const views = ['home', 'wallet', 'history', 'profile'];
+      views.forEach((v) => {
+        const viewEl = document.getElementById(`view-${v}`);
+        const navEl = document.getElementById(`nav-${v}`);
+        if (viewEl) {
+          if (v === tabName) {
+            viewEl.classList.remove('hidden');
+          } else {
+            viewEl.classList.add('hidden');
+          }
+        }
+        if (navEl) {
+          if (v === tabName) {
+            navEl.className = 'nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-brand-400 bg-brand-950/60 font-bold text-[11px] transition';
+          } else {
+            navEl.className = 'nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-400 hover:text-white font-semibold text-[11px] transition';
+          }
+        }
+      });
+      saveState();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setWalletSubTab(subTab) {
+      state.ui.walletSubTab = subTab;
+      const depBtn = document.getElementById('subtab-deposit');
+      const wdBtn = document.getElementById('subtab-withdraw');
+      const depPanel = document.getElementById('panel-deposit');
+      const wdPanel = document.getElementById('panel-withdraw');
+
+      if (!depBtn || !wdBtn || !depPanel || !wdPanel) return;
+
+      if (subTab === 'withdraw') {
+        wdBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        depBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
+        wdPanel.classList.remove('hidden');
+        depPanel.classList.add('hidden');
+      } else {
+        depBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center justify-center gap-1.5';
+        wdBtn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5';
+        depPanel.classList.remove('hidden');
+        wdPanel.classList.add('hidden');
+      }
+      saveState();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // PLAY STORE GAME RATING & REVIEW TASKS
+    // =========================================================
+    function setTaskFilter(filter) {
+      state.ui.taskFilter = filter;
+      document.querySelectorAll('.task-filter-btn').forEach((btn) => {
+        const isMatch = btn.getAttribute('data-task-filter') === filter;
+        btn.className = isMatch
+          ? 'task-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition'
+          : 'task-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition';
+      });
+      saveState();
+      renderGameTasks();
+    }
+
+    function renderGameTasks() {
+      const listEl = document.getElementById('game-tasks-list');
+      if (!listEl) return;
+
+      const deposited = hasCompletedDeposit();
+      const filter = state.ui.taskFilter || 'all';
+      const filteredTasks = state.tasks.filter((task) => {
+        if (filter === 'pending') return !task.completed;
+        if (filter === 'completed') return task.completed;
+        return true;
+      });
+
+      const completedCount = state.tasks.filter((t) => t.completed).length;
+      const badgeEl = document.getElementById('completed-tasks-badge');
+      const isEn = state.ui.lang === 'en';
+      if (badgeEl) {
+        badgeEl.textContent = isEn
+          ? `${completedCount}/${state.tasks.length} Quests Done`
+          : `${completedCount}/${state.tasks.length} Tugas Selesai`;
+      }
+
+      if (filteredTasks.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-6 text-center space-y-1.5">
+            <p class="text-xs font-bold text-slate-300">Tidak ada tugas pada kategori ini</p>
+            <p class="text-[11px] text-slate-500">Pilih filter lain untuk melihat daftar game Play Store.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filteredTasks.map((game) => {
+        const statusBtn = game.completed
+          ? `<span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-950/90 text-emerald-400 border border-emerald-700/60 text-xs font-bold">
+               <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+               <span>${isEn ? 'Done' : 'Selesai'} (${game.userRating}★)</span>
+             </span>`
+          : deposited
+            ? `<button type="button" onclick="openReviewModal('${game.id}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 active:scale-[0.98] text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                 <i data-lucide="star" class="w-3.5 h-3.5 text-amber-300"></i>
+                 <span>${isEn ? 'Write Review' : 'Beri Ulasan'}</span>
+               </button>`
+            : `<button type="button" onclick="blockRatingBeforeDeposit()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-700/70 text-amber-300 text-xs font-bold transition inline-flex items-center gap-1.5">
+                 <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+                 <span>${isEn ? 'Top Up First' : 'Isi Ulang Terlebih Dahulu'}</span>
+               </button>`;
+
+        const reviewSnippet = game.completed && game.userReview
+          ? `<div class="mt-2.5 pt-2.5 border-t border-slate-700/60 text-[11px] text-slate-300 italic">
+               "${game.userReview.replace(/</g, '&lt;').replace(/>/g, '&gt;')}"
+             </div>`
+          : '';
+
+        return `
+          <div class="rounded-2xl game-hud-card p-3.5 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${game.badgeColor} text-white flex items-center justify-center shrink-0 shadow-sm">
+                <i data-lucide="${game.iconName}" class="w-6 h-6"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold text-emerald-400 bg-emerald-950/80 border border-emerald-800/60 px-1.5 py-0.5 rounded">Play Store</span>
+                  <span class="text-[11px] text-slate-400 truncate">${game.genre}</span>
+                </div>
+                <h3 class="text-sm font-extrabold text-white truncate mt-0.5">${game.title}</h3>
+                <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                  <span class="text-amber-400 font-bold">★ ${game.ratingAvg}</span>
+                  <span>&bull;</span>
+                  <span>${game.downloads}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-700/60 flex items-center justify-between gap-2">
+              <div>
+                <span class="block text-[10px] text-slate-400">${isEn ? 'Review Reward' : 'Komisi Ulasan'}</span>
+                <span class="text-sm font-extrabold text-emerald-400">+${formatRupiah(game.reward)}</span>
+              </div>
+              ${statusBtn}
+            </div>
+            ${reviewSnippet}
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openReviewModal(taskId) {
+      if (!hasCompletedDeposit() || (Number(state.balance) || 0) <= 0) {
+        blockRatingBeforeDeposit();
+        return;
+      }
+
+      const game = state.tasks.find((t) => t.id === taskId);
+      if (!game || game.completed) return;
+
+      state.ui.activeModalTaskId = taskId;
+      state.ui.modalSelectedStars = 5;
+
+      const modal = document.getElementById('review-modal');
+      const badge = document.getElementById('modal-game-badge');
+      const icon = document.getElementById('modal-game-icon');
+      const title = document.getElementById('modal-game-title');
+      const meta = document.getElementById('modal-game-meta');
+      const pkg = document.getElementById('modal-playstore-pkg');
+      const reward = document.getElementById('modal-game-reward');
+      const textarea = document.getElementById('modal-review-textarea');
+      const errEl = document.getElementById('modal-review-error');
+
+      if (badge) badge.className = `w-12 h-12 rounded-2xl bg-gradient-to-br ${game.badgeColor} text-white flex items-center justify-center shrink-0`;
+      if (icon) icon.setAttribute('data-lucide', game.iconName);
+      if (title) title.textContent = game.title;
+      if (meta) meta.textContent = `${game.developer} • ${game.genre}`;
+      if (pkg) pkg.textContent = `play.google.com/store/apps/details?id=${game.packageId}`;
+      if (reward) reward.textContent = formatRupiah(game.reward);
+      if (textarea) textarea.value = game.sampleReview || '';
+      if (errEl) errEl.classList.add('hidden');
+
+      renderModalStars();
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeReviewModal() {
+      const modal = document.getElementById('review-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      state.ui.activeModalTaskId = null;
+    }
+
+    function setModalStars(stars) {
+      state.ui.modalSelectedStars = stars;
+      renderModalStars();
+    }
+
+    function renderModalStars() {
+      const row = document.getElementById('modal-stars-row');
+      const label = document.getElementById('modal-stars-label');
+      const current = state.ui.modalSelectedStars || 5;
+      if (label) label.textContent = `${current} / 5 Bintang`;
+      if (!row) return;
+
+      row.innerHTML = [1, 2, 3, 4, 5].map((star) => {
+        const active = star <= current;
+        return `
+          <button
+            type="button"
+            onclick="setModalStars(${star})"
+            class="p-1 rounded-lg transition hover:scale-110 ${active ? 'text-amber-400' : 'text-slate-600'}"
+            aria-label="Beri ${star} bintang"
+          >
+            <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function submitModalReview() {
+      if (!hasCompletedDeposit()) {
+        blockRatingBeforeDeposit();
+        return;
+      }
+
+      if ((Number(state.balance) || 0) <= 0) {
+        showToast('Anda belum memiliki paket masa kerja, silahkan isi ulang terlebih dahulu', 'error');
+        redirectToDepositView();
+        return;
+      }
+
+      const game = state.tasks.find((t) => t.id === state.ui.activeModalTaskId);
+      if (!game) return;
+
+      const textarea = document.getElementById('modal-review-textarea');
+      const errEl = document.getElementById('modal-review-error');
+      const reviewText = (textarea?.value || '').trim();
+
+      if (reviewText.length < 10) {
+        if (errEl) {
+          errEl.textContent = 'Ulasan terlalu singkat. Mohon tulis minimal 10 karakter.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const nowLabel = formatTimestamp(new Date());
+      game.completed = true;
+      game.userRating = state.ui.modalSelectedStars || 5;
+      game.userReview = reviewText;
+      game.completedAt = nowLabel;
+
+      state.balance += game.reward;
+      state.history.unshift({
+        id: `tx-task-${Date.now()}`,
+        type: 'task',
+        title: `Ulasan Game: ${game.title}`,
+        detail: `Rating ${game.userRating} Bintang • Google Play Store`,
+        amount: game.reward,
+        status: 'Selesai',
+        timestamp: nowLabel
+      });
+
+      saveState();
+      closeReviewModal();
+      renderAllDashboard();
+      showToast(`Komisi ${formatRupiah(game.reward)} berhasil diklaim!`, 'success');
+    }
+
+    // =========================================================
+    // DEPOSIT SYSTEM (QRIS ONLY, MINIMAL RP 30.000)
+    // =========================================================
+    function selectDepositAmount(amount) {
+      document.getElementById('deposit-amount-input').value = amount;
+      document.getElementById('deposit-error-msg').classList.add('hidden');
+      updateDepositInstructions();
+    }
+
+    function updateDepositInstructions() {
+      const amountVal = Number(document.getElementById('deposit-amount-input')?.value || 0);
+      const sumEl = document.getElementById('dep-summary-amount');
+      if (sumEl) {
+        sumEl.textContent = formatRupiah(amountVal > 0 ? amountVal : MIN_DEPOSIT);
+      }
+    }
+
+    function handleQrisImageFallback(imgEl) {
+      if (!imgEl || imgEl.dataset.fallbackApplied === 'true') return;
+      imgEl.dataset.fallbackApplied = 'true';
+      const svgFallback = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><rect width="320" height="320" fill="#ffffff"/><rect x="20" y="20" width="280" height="280" fill="none" stroke="#0f172a" stroke-width="4"/><rect x="40" y="40" width="70" height="70" fill="none" stroke="#0f172a" stroke-width="10"/><rect x="58" y="58" width="34" height="34" fill="#0f172a"/><rect x="210" y="40" width="70" height="70" fill="none" stroke="#0f172a" stroke-width="10"/><rect x="228" y="58" width="34" height="34" fill="#0f172a"/><rect x="40" y="210" width="70" height="70" fill="none" stroke="#0f172a" stroke-width="10"/><rect x="58" y="228" width="34" height="34" fill="#0f172a"/><rect x="135" y="135" width="50" height="50" fill="#0f172a"/><text x="160" y="165" font-family="Inter, sans-serif" font-size="13" font-weight="800" fill="#ffffff" text-anchor="middle">QRIS</text><text x="160" y="295" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">ERIEN PAY</text></svg>`;
+      imgEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgFallback);
+    }
+
+    function downloadQrisImage() {
+      openQrisWhatsAppPayment();
+    }
+
+    function openQrisWhatsAppPayment() {
+      const input = document.getElementById('deposit-amount-input');
+      const errorEl = document.getElementById('deposit-error-msg');
+      const amount = Number(input?.value || 0);
+
+      if (!amount || isNaN(amount) || amount < MIN_DEPOSIT) {
+        if (errorEl) {
+          errorEl.textContent = `Nominal deposit tidak valid. Silakan masukkan mulai dari ${formatRupiah(MIN_DEPOSIT)}.`;
+          errorEl.classList.remove('hidden');
+        }
+        showToast('Nominal deposit belum sesuai ketentuan.', 'error');
+        return;
+      }
+
+      if (errorEl) errorEl.classList.add('hidden');
+      const nowLabel = formatTimestamp(new Date());
+
+      state.hasDeposited = true;
+      state.balance += amount;
+      state.history.unshift({
+        id: `tx-dep-${Date.now()}`,
+        type: 'deposit',
+        title: 'Deposit via QRIS (WhatsApp)',
+        detail: `Nominal ${formatRupiah(amount)} • wa.me/6289502342201`,
+        amount: amount,
+        status: 'Dikonfirmasi',
+        timestamp: nowLabel
+      });
+
+      saveState();
+      renderAllDashboard();
+
+      const waText = encodeURIComponent(`Halo admin ERIEN, saya ingin konfirmasi pembayaran QRIS deposit sebesar ${formatRupiah(amount)} (NID: ${state.user.referralCode || DEFAULT_NID}).`);
+      const waUrl = `https://wa.me/6289502342201?s=t&text=${waText}`;
+      try {
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      } catch (_) {}
+
+      showToast(`Mengarahkan ke WhatsApp pembayaran QRIS (${formatRupiah(amount)})...`, 'success');
+    }
+
+    function submitDepositSimulation() {
+      openQrisWhatsAppPayment();
+    }
+
+    // =========================================================
+    // WITHDRAWAL SYSTEM (MINIMAL RP 60.000)
+    // =========================================================
+    function setWithdrawCategory(category) {
+      state.ui.withdrawCategory = category;
+      const bankBtn = document.getElementById('wd-cat-bank');
+      const ewBtn = document.getElementById('wd-cat-ewallet');
+
+      if (bankBtn && ewBtn) {
+        if (category === 'ewallet') {
+          ewBtn.className = 'py-2 px-3 rounded-xl border-2 border-brand-500 bg-brand-600/20 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+          bankBtn.className = 'py-2 px-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+        } else {
+          bankBtn.className = 'py-2 px-3 rounded-xl border-2 border-brand-500 bg-brand-600/20 text-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+          ewBtn.className = 'py-2 px-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 transition';
+        }
+      }
+
+      const list = WITHDRAW_CHANNELS[category] || WITHDRAW_CHANNELS.bank;
+      state.ui.withdrawProvider = list[0].code;
+      saveState();
+      renderWithdrawProviders();
+    }
+
+    function renderWithdrawProviders() {
+      const selectEl = document.getElementById('withdraw-provider-select');
+      if (!selectEl) return;
+
+      const category = state.ui.withdrawCategory || 'bank';
+      const channels = WITHDRAW_CHANNELS[category] || WITHDRAW_CHANNELS.bank;
+
+      selectEl.innerHTML = channels
+        .map((ch) => `<option value="${ch.code}">${ch.name}</option>`)
+        .join('');
+
+      if (channels.some((c) => c.code === state.ui.withdrawProvider)) {
+        selectEl.value = state.ui.withdrawProvider;
+      } else {
+        selectEl.value = channels[0].code;
+        state.ui.withdrawProvider = channels[0].code;
+      }
+
+      updateWithdrawPlaceholder();
+    }
+
+    function updateWithdrawPlaceholder() {
+      const selectEl = document.getElementById('withdraw-provider-select');
+      const labelEl = document.getElementById('withdraw-account-label');
+      const inputEl = document.getElementById('withdraw-account-input');
+      if (!selectEl || !labelEl || !inputEl) return;
+
+      state.ui.withdrawProvider = selectEl.value;
+      const isEwallet = state.ui.withdrawCategory === 'ewallet';
+      labelEl.textContent = isEwallet ? 'Nomor HP E-Wallet' : 'Nomor Rekening Bank';
+      inputEl.placeholder = isEwallet ? 'Contoh: 081234567890' : 'Contoh: 1234567890';
+      saveState();
+    }
+
+    function submitWithdrawSimulation() {
+      const amountInput = document.getElementById('withdraw-amount-input');
+      const accountInput = document.getElementById('withdraw-account-input');
+      const holderInput = document.getElementById('withdraw-holder-input');
+      const selectEl = document.getElementById('withdraw-provider-select');
+      const errorEl = document.getElementById('withdraw-error-msg');
+
+      const amount = Number(amountInput?.value || 0);
+      const accountNo = (accountInput?.value || '').trim();
+      const holderName = (holderInput?.value || '').trim();
+      const category = state.ui.withdrawCategory || 'bank';
+      const channels = WITHDRAW_CHANNELS[category] || WITHDRAW_CHANNELS.bank;
+      const selectedChannel = channels.find((c) => c.code === selectEl?.value) || channels[0];
+
+      if (!amount || isNaN(amount) || amount < MIN_WITHDRAW) {
+        errorEl.textContent = `Nominal penarikan belum memenuhi ketentuan (${formatRupiah(MIN_WITHDRAW)}).`;
+        errorEl.classList.remove('hidden');
+        showToast('Nominal penarikan tidak valid.', 'error');
+        return;
+      }
+
+      if (amount > state.balance) {
+        errorEl.textContent = 'Saldo akun tidak mencukupi untuk penarikan ini.';
+        errorEl.classList.remove('hidden');
+        showToast('Saldo tidak mencukupi.', 'error');
+        return;
+      }
+
+      if (accountNo.length < 6) {
+        errorEl.textContent = 'Mohon masukkan nomor rekening atau nomor e-wallet yang valid.';
+        errorEl.classList.remove('hidden');
+        showToast('Nomor tujuan penarikan belum lengkap.', 'error');
+        return;
+      }
+
+      if (holderName.length < 3) {
+        errorEl.textContent = 'Mohon masukkan nama pemilik rekening / akun.';
+        errorEl.classList.remove('hidden');
+        showToast('Nama pemilik akun wajib diisi.', 'error');
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+      const nowLabel = formatTimestamp(new Date());
+
+      state.balance -= amount;
+      state.history.unshift({
+        id: `tx-wd-${Date.now()}`,
+        type: 'withdraw',
+        title: `Penarikan ke ${selectedChannel.name}`,
+        detail: `${accountNo} • a.n. ${holderName}`,
+        amount: amount,
+        status: 'Diproses',
+        timestamp: nowLabel
+      });
+
+      if (accountInput) accountInput.value = '';
+      if (holderInput) holderInput.value = '';
+
+      saveState();
+      renderAllDashboard();
+      showToast(`Pengajuan penarikan ${formatRupiah(amount)} ke ${selectedChannel.name} berhasil!`, 'success');
+    }
+
+    // =========================================================
+    // HISTORY & DASHBOARD RENDERING
+    // =========================================================
+    function setHistoryFilter(filter) {
+      state.ui.historyFilter = filter;
+      document.querySelectorAll('.history-filter-btn').forEach((btn) => {
+        const isMatch = btn.getAttribute('data-history-filter') === filter;
+        btn.className = isMatch
+          ? 'history-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white shrink-0 transition'
+          : 'history-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 shrink-0 transition';
+      });
+      saveState();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById('history-list');
+      if (!listEl) return;
+
+      const filter = state.ui.historyFilter || 'all';
+      const items = state.history.filter((item) => {
+        if (filter === 'all') return true;
+        return item.type === filter;
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-6 text-center space-y-1.5">
+            <p class="text-xs font-bold text-slate-300">Belum ada riwayat transaksi</p>
+            <p class="text-[11px] text-slate-500">Selesaikan tugas ulasan game Play Store atau lakukan transaksi dompet.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = items.map((item) => {
+        const isOutflow = item.type === 'withdraw';
+        const sign = isOutflow ? '-' : '+';
+        const amountColor = isOutflow ? 'text-amber-400' : 'text-emerald-400';
+        const iconName = item.type === 'task' ? 'gamepad-2' : item.type === 'deposit' ? 'arrow-down-left' : 'arrow-up-right';
+
+        return `
+          <div class="rounded-2xl bg-slate-800/75 border border-slate-700/80 p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-brand-400 shrink-0">
+                <i data-lucide="${iconName}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${item.title}</p>
+                <p class="text-[11px] text-slate-400 truncate mt-0.5">${item.detail}</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">${item.timestamp}</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-xs font-extrabold ${amountColor}">${sign}${formatRupiah(item.amount)}</p>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-semibold text-slate-300">
+                ${item.status}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBalances() {
+      const formatted = formatRupiah(state.balance);
+      const headerBal = document.getElementById('header-balance-display');
+      const mainBal = document.getElementById('balance-display');
+      const walletBal = document.getElementById('wallet-balance-display');
+      if (headerBal) headerBal.textContent = formatted;
+      if (mainBal) mainBal.textContent = formatted;
+      if (walletBal) walletBal.textContent = formatted;
+    }
+
+    function renderProfileAndHeader() {
+      const nid = state.user.referralCode || state.user.userId || DEFAULT_NID;
+      const phone = state.user.phone || '0812xxxx';
+      const initial = (phone.replace(/\D+/g, '')[0] || 'E').toUpperCase();
+
+      const headerUserId = document.getElementById('header-user-id');
+      const headerPhone = document.getElementById('header-user-phone');
+      const heroRef = document.getElementById('hero-ref-code');
+      const profileInitial = document.getElementById('profile-avatar-initial');
+      const profilePhone = document.getElementById('profile-phone-display');
+      const profileNid = document.getElementById('profile-nid-code');
+      const refShareInput = document.getElementById('referral-share-url');
+
+      if (headerUserId) headerUserId.textContent = nid;
+      if (headerPhone) headerPhone.textContent = phone;
+      if (heroRef) heroRef.textContent = nid;
+      if (profileInitial) profileInitial.textContent = initial;
+      if (profilePhone) profilePhone.textContent = phone;
+      if (profileNid) profileNid.textContent = nid;
+      if (refShareInput) {
+        refShareInput.value = `https://erien.app/#/pages/signup/signup?nid=${encodeURIComponent(nid)}`;
+      }
+
+      const completedTasks = state.tasks.filter((t) => t.completed);
+      const totalTaskRewards = completedTasks.reduce((sum, t) => sum + (Number(t.reward) || 0), 0);
+      const totalDeposit = state.history
+        .filter((h) => h.type === 'deposit')
+        .reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+      const totalWithdraw = state.history
+        .filter((h) => h.type === 'withdraw')
+        .reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setText('stat-reviews-count', String(completedTasks.length));
+      setText('stat-task-rewards', formatRupiah(totalTaskRewards));
+      setText('stat-total-deposit', formatRupiah(totalDeposit));
+      setText('stat-total-withdraw', formatRupiah(totalWithdraw));
+      setText('stat-invited-count', String((state.invitedFriends || []).length));
+    }
+
+    function applyHomeLanguage() {
+      const isEn = state.ui.lang === 'en';
+      const toggleBtn = document.getElementById('home-lang-toggle-btn');
+      if (toggleBtn) {
+        toggleBtn.textContent = isEn ? 'EN | ID' : 'ID | EN';
+        toggleBtn.title = isEn ? 'Switch to Indonesian (ID)' : 'Ganti ke Bahasa Inggris (EN)';
+      }
+
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      setText('header-balance-label', isEn ? 'Loot Balance' : 'Loot Saldo');
+      setText('home-cartoon-title', isEn ? 'Play Phone & Collect Cash' : 'Main HP & Kumpulkan Cuan');
+      setText(
+        'home-cartoon-desc',
+        isEn
+          ? 'Complete quests & reviews straight from your phone to grow your balance.'
+          : 'Selesaikan misi & ulasan langsung dari ponselmu untuk menambah saldo.'
+      );
+      setText('home-wallet-label', isEn ? 'Arena Wallet Balance' : 'Saldo Dompet Arena');
+      setText('home-deposit-btn-label', isEn ? 'Deposit' : 'Deposit');
+      setText('home-withdraw-btn-label', isEn ? 'Withdraw' : 'Withdraw');
+      setText('home-quest-title', isEn ? 'Play Store Game Quests' : 'Quest Game Play Store');
+      setText(
+        'home-quest-subtitle',
+        isEn
+          ? 'Complete star ratings & game reviews to claim commission loot.'
+          : 'Selesaikan rating bintang & ulasan game untuk klaim loot komisi.'
+      );
+      setText('home-package-title', isEn ? 'Work Period Package Tiers' : 'Tier Paket Masa Kerja');
+      setText('home-package-badge', isEn ? 'Duration & Quests / Day' : 'Durasi & Quest / Hari');
+
+      const filterLabels = isEn
+        ? { all: 'All Games', pending: 'Available', completed: 'Completed' }
+        : { all: 'Semua Game', pending: 'Tersedia', completed: 'Selesai' };
+
+      document.querySelectorAll('.task-filter-btn').forEach((btn) => {
+        const f = btn.getAttribute('data-task-filter');
+        if (f && filterLabels[f]) btn.textContent = filterLabels[f];
+      });
+    }
+
+    function toggleHomeLanguage() {
+      state.ui.lang = state.ui.lang === 'en' ? 'id' : 'en';
+      saveState();
+      applyHomeLanguage();
+      renderGameTasks();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAllDashboard() {
+      applyHomeLanguage();
+      renderBalances();
+      renderProfileAndHeader();
+      renderGameTasks();
+      updateDepositInstructions();
+      renderPayoutAccountSummary();
+      renderHistory();
+      switchTab(state.ui.activeTab || 'home');
+      setWalletSubTab(state.ui.walletSubTab || 'deposit');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Explicitly expose inline HTML handlers on window
+    Object.assign(window, {
+      toggleHomeLanguage,
+      hideToast,
+      copyTextToClipboard,
+      handleInviteFriend,
+      showLandingAuthScreen,
+      setLandingAuthTab,
+      togglePasswordVisibility,
+      handleLandingSignup,
+      handleLandingLogin,
+      handleLogout,
+      switchTab,
+      setWalletSubTab,
+      setTaskFilter,
+      redirectToDepositView,
+      blockRatingBeforeDeposit,
+      openReviewModal,
+      closeReviewModal,
+      setModalStars,
+      submitModalReview,
+      selectDepositAmount,
+      updateDepositInstructions,
+      handleQrisImageFallback,
+      downloadQrisImage,
+      openQrisWhatsAppPayment,
+      submitDepositSimulation,
+      togglePayoutSetupForm,
+      setPayoutSetupCategory,
+      updatePayoutSetupPlaceholder,
+      savePayoutAccountSettings,
+      submitWithdrawSimulation,
+      setHistoryFilter
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Always start on the initial Daftar/Login landing screen on page load
+      state.isLoggedIn = false;
+      saveState();
+      showLandingAuthScreen();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
